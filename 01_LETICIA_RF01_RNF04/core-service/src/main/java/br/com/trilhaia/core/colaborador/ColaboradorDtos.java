@@ -40,4 +40,11 @@ public final class ColaboradorDtos {
             return new ResumoResponse(c.getId(), primeiro, c.getCargo(), c.getNivel());
         }
     }
+
+    public static String mascarar(String cpf) {
+        if (cpf == null) return "***.***.***-**";
+        String digits = cpf.replaceAll("\\D", "");
+        if (digits.length() != 11) return "***.***.***-**";
+        return "***." + digits.substring(3, 6) + "." + digits.substring(6, 9) + "-**";
+    }
 }

@@ -10,3 +10,6 @@ REQUESTED_QUEUE = "training.requested.q"
 REQUESTED_ROUTING_KEY = "training.requested"
 STATUS_QUEUE = "training.status.q"
 STATUS_ROUTING_KEY = "training.status"
+
+MODEL_VERSION = os.getenv("MODEL_VERSION", "v1-heuristica")
+MODEL_STRATEGY = os.getenv("MODEL_STRATEGY", "v1")

@@ -6,6 +6,8 @@ from typing import Awaitable, Callable
 from . import settings
 from .trainer import train_model
 
+from ..app.classifier import get_classifier
+
 log = logging.getLogger("ml.handler")
 
 # publish_status(request_id, status, progress, message, accuracy)
@@ -44,7 +46,7 @@ class TrainingHandler:
             _, accuracy = await asyncio.to_thread(
                 train_model, request_id, self._models_dir, on_progress, self._step_delay
             )
-            await self._publish(request_id, "COMPLETED", 100, "Modelo treinado com sucesso", accuracy)
+            await self._publish(request_id, "COMPLETED", 100, "Modelo treinado com sucesso ({settings.MODEL_VERSION})", accuracy)
         except Exception as exc:  # noqa: BLE001 - qualquer falha vira status FAILED
             log.exception("Falha no treinamento %s", request_id)
             self._seen.discard(request_id)
