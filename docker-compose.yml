@@ -1,0 +1,80 @@
+# Execucao: docker compose up --build
+name: trilhaia
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: trilhaia
+      POSTGRES_USER: trilha
+      POSTGRES_PASSWORD: trilha
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U trilha -d trilhaia"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    ports:
+      - "15672:15672"   # console de administracao (guest/guest)
+    volumes:
+      - rabbitdata:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  training-service:
+    build: ./training-service
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/trilhaia
+      DB_USER: trilha
+      DB_PASSWORD: trilha
+      RABBIT_HOST: rabbitmq
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+
+  ml-service:
+    build: ./ml-service
+    environment:
+      RABBIT_URL: amqp://guest:guest@rabbitmq:5672/
+      MODELS_DIR: /models
+      STEP_DELAY_SECONDS: "2"
+    volumes:
+      - models:/models
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+
+  gateway:
+    build: ./gateway
+    environment:
+      TRAINING_SERVICE_URL: http://training-service:8081
+      ML_SERVICE_URL: http://ml-service:8000
+    ports:
+      - "8080:8080"
+    depends_on:
+      - training-service
+      - ml-service
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - gateway
+
+volumes:
+  pgdata:
+  rabbitdata:
+  models:
