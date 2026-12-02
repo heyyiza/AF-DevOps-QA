@@ -2,7 +2,7 @@
 
 > **AF — DevOps e QA (Facens)** · Spring Boot + Spring AI + FastAPI · Front-end + Back-end · Docker
 >
-> **Equipe:** _(preencher: Nome completo — RA, para cada integrante)_ · **Data:** 02/12/2026
+> **Equipe:** Leticia Correa — RA 234869; João Pedro — RA 235137; Izabelly — RA 235410 · **Data:** 02/12/2026
 
 ## Sumário
 
@@ -50,6 +50,8 @@ docker compose up --build
 | API Gateway | http://localhost:8080 (ex.: `GET /api/treinamentos`) |
 | Console RabbitMQ | http://localhost:15672 (`guest` / `guest`) |
 
+A aplicação roda **sem chave de API e sem internet** (perfil `local`). Para usar LLM/embeddings reais da OpenAI via Spring AI, copie `.env.example` para `.env`, preencha `AI_PROFILE=openai` e `OPENAI_API_KEY`, e rode o mesmo comando. Se você já subiu uma versão anterior, rode `docker compose down -v` antes (o PostgreSQL agora usa a imagem com pgvector).
+
 ### Roteiro de demonstração (RF05 + RNF02)
 
 1. Abra http://localhost:3000, solicite um treinamento e acompanhe a barra de progresso (Na fila → Treinando → Concluído, com a acurácia).
@@ -57,18 +59,30 @@ docker compose up --build
 3. **Suba o ML:** `docker compose start ml-service`. A solicitação pendente é consumida e concluída sozinha.
 4. **Derrube o broker:** `docker compose stop rabbitmq`. Solicite um treinamento: continua aceito (o front avisa que será enviado quando o broker voltar). Com `docker compose start rabbitmq`, o reenvio automático (a cada 10 s) entrega a mensagem.
 
+### Roteiro de demonstração (RF01–RF04, RNF01, RNF03, RNF04)
+
+1. **RF01** — aba *Colaboradores e cursos*: cadastre um colaborador (o CPF volta mascarado) e filtre cursos.
+2. **RF02** — aba *Competência (ML)*: classifique um perfil e salve o nível no cadastro (a resposta traz a latência em ms).
+3. **RF03** — aba *Recomendações (RAG)*: peça "quero evoluir em dados"; veja os cursos, o motivo e os **trechos dos documentos** que fundamentam a resposta.
+4. **RF04 / RNF03** — aba *Agente de IA*: sem autorizações, peça "recomende o que estudar em dados" → o passo aparece como **Negado**. Marque *Recomendar* e repita → **Permitido**. Marque *Solicitar treinamento* e peça `solicitar treinamento do modelo "classificador-v3"`: sem o checkbox de confirmação fica **Aguardando confirmação**; com ele, o treinamento é criado e aparece na aba *Treinamentos*. A tabela *Auditoria* mostra todas as tentativas.
+5. **RNF04** — `docker compose stop rag-service agent-service`: cadastro, consulta e classificação continuam funcionando.
+6. **RNF01** — com tudo no ar: `docker run --rm -i --network host grafana/k6 run - < loadtest/classificar.js` (300 usuários simultâneos; o limiar p95 < 2 s está no script). Registre o resultado na seção 8.
+
 ### Testes
 
 ```bash
 cd training-service && mvn test      # domínio, caso de uso (RNF02) e controller
 cd ml-service && pip install -r requirements.txt && pytest
+cd core-service && mvn test         # CPF mascarado, resumo sem dados pessoais, cadastro
+cd rag-service && mvn test          # embedding local, chunking, ranking de cursos
+cd agent-service && mvn test        # ToolGuard (RNF03), mascaramento de PII, planejador
 ```
 
 ---
 
 ## 3. Arquitetura C4
 
-Legenda: caixas **tracejadas** são serviços previstos para os demais requisitos (RF01–RF04), ainda a cargo de outros integrantes; as caixas sólidas estão implementadas neste repositório.
+Todos os contêineres abaixo estão **implementados** neste repositório (ver seção 8).
 
 ### Nível 1 — Contexto
 
@@ -123,13 +137,15 @@ flowchart LR
     front -->|"REST /api/*"| gw
     gw -->|REST| core
     gw -->|REST| train
-    gw -->|"REST (classificar)"| ml
+    gw -->|"REST /api/ml/classificar"| ml
     gw -->|REST| rag
     gw -->|REST| agent
 
     train -->|"JDBC"| pg
     core -->|JDBC| pg
     rag -->|"JDBC (vetores)"| pg
+    agent -->|"JDBC (autorizações e auditoria)"| pg
+    rag -->|"REST (catálogo de cursos)"| core
 
     train -. "AMQP: training.requested" .-> mq
     mq -. "AMQP: training.requested.q" .-> ml
@@ -137,13 +153,12 @@ flowchart LR
     mq -. "AMQP: training.status.q" .-> train
     ml --- models
 
-    rag -->|"HTTPS"| llm
-    agent -->|"HTTPS"| llm
-    agent -->|"REST (ferramentas autorizadas)"| core
+    rag -->|"HTTPS (só no perfil openai)"| llm
+    agent -->|"HTTPS (só no perfil openai)"| llm
+    agent -->|"REST (treinamentos)"| train
+    agent -->|"REST (perfil mínimo, só com autorização)"| core
     agent -->|REST| rag
 
-    classDef planned stroke-dasharray: 5 5,fill:#f6f6f6,stroke:#888,color:#555;
-    class core,rag,agent planned;
 ```
 
 ### Nível 3 — Componentes do `training-service` (hexagonal)
@@ -245,7 +260,7 @@ Decisão complementar: [ADR-002 — *persist-before-publish* com reenvio](docs/a
 ## 5. Microsserviços e API Gateway
 
 - **Microsserviços:** cada serviço tem repositório de código, `Dockerfile`, processo e (quando aplicável) dados próprios, e se comunica por contrato (REST/JSON ou eventos JSON no RabbitMQ). O `training-service` (Java) e o `ml-service` (Python) se integram **sem compartilhar código**: apenas o formato JSON das mensagens.
-- **API Gateway (Spring Cloud Gateway, porta 8080):** único ponto de entrada. Roteia por prefixo (`/api/treinamentos/**` → `training-service`, `/api/ml/**` → `ml-service`), remove o prefixo (`StripPrefix`) e centraliza CORS. É o lugar natural para autenticação JWT, *rate limit* e *circuit breaker* (RNF03/RNF01). O front **só conhece o gateway**; adicionar um serviço novo é acrescentar uma rota em [`gateway/src/main/resources/application.yml`](gateway/src/main/resources/application.yml).
+- **API Gateway (Spring Cloud Gateway, porta 8080):** único ponto de entrada. Roteia por prefixo (`/api/treinamentos/**` → `training-service`, `/api/ml/**` → `ml-service`, `/api/colaboradores/**` e `/api/cursos/**` → `core-service`, `/api/recomendacoes/**` → `rag-service`, `/api/agentes/**` → `agent-service`), remove o prefixo (`StripPrefix`) e centraliza CORS. É o lugar natural para autenticação JWT, *rate limit* e *circuit breaker* (RNF03/RNF01). O front **só conhece o gateway**; adicionar um serviço novo é acrescentar uma rota em [`gateway/src/main/resources/application.yml`](gateway/src/main/resources/application.yml).
 - **Por que gateway:** desacopla clientes da topologia interna, evita expor cada porta e permite trocar/escalar serviços sem mudar o front.
 
 ## 6. Arquitetura hexagonal no `training-service`
@@ -309,26 +324,52 @@ sequenceDiagram
 
 | Parte | Requisitos | Situação |
 |-------|-----------|----------|
-| `training-service`, fila RabbitMQ, eventos de status, front de acompanhamento | **RF05, RNF02** | ✅ implementado |
-| Gateway, `docker-compose`, front, documentação C4/ADR (partes compartilhadas) | RNF05 (+ base de RNF04) | ✅ implementado |
-| `ml-service`: consumo da fila e treino de modelo | apoio a RF02/RF05 | ✅ treino e progresso; ⏳ endpoint de classificação (RF02/RNF01) |
-| `core-service` (colaboradores e cursos) | RF01, RNF04 | ⏳ integrante a definir |
-| `ml-service`: classificação + teste de carga | RF02, RNF01 | ⏳ integrante a definir |
-| `rag-service` (Spring AI + pgvector) | RF03 | ⏳ integrante a definir |
-| `agent-service` (Spring AI, autorização, controle de acesso) | RF04, RNF03 | ⏳ integrante a definir |
+| `training-service`, fila RabbitMQ, eventos de status, aba *Treinamentos* | **RF05, RNF02** | ✅ implementado |
+| Gateway, `docker-compose`, front, documentação C4/ADR (compartilhadas) | RNF05 (+ base de RNF04) | ✅ implementado |
+| `core-service` (colaboradores e cursos; sem dependência de IA) + aba *Colaboradores e cursos* | **RF01, RNF04** | ✅ implementado |
+| `ml-service`: `POST /classificar` (modelo em memória) + `loadtest/classificar.js` (k6) + aba *Competência* | **RF02, RNF01** | ✅ implementado · ⏳ **rodar o k6 e anotar o resultado aqui** |
+| `rag-service` (**Spring AI** + pgvector) + aba *Recomendações* | **RF03** | ✅ implementado |
+| `agent-service` (**Spring AI** tool calling, autorização, auditoria) + aba *Agente* | **RF04, RNF03** | ✅ implementado |
+
+**Divisão de responsabilidades:**
+
+| Integrante | Requisitos | Observação |
+|---|---|---|
+| Izabelly | RF05 + RNF02 | RA 235410 |
+| Leticia Correa | RF01 + RNF04 | RA 234869 — cadastro/consulta e independência dos serviços de IA |
+| João Pedro | RF02 + RNF01 | RA 235137 — classificação por ML e teste de desempenho (resultado k6 pendente) |
+
+**RF03 (RAG), RF04 (agentes) e RNF03 (segurança e autorização):** implementação documentada nas seções e serviços correspondentes, sem identificação individual de autoria neste README. A ausência de autoria identificada não substitui a necessidade de cada integrante explicar a contribuição que efetivamente realizou na apresentação.
 
 Fluxo de trabalho: cada integrante em uma *branch* (`feature/<requisito>`), *pull request* e aprovação do tech lead para `main`. Detalhes em [`docs/GUIA_DO_GRUPO.md`](docs/GUIA_DO_GRUPO.md).
 
+### Onde o Spring AI é usado
+
+| Serviço | Abstrações do Spring AI | Papel |
+|---------|-------------------------|-------|
+| `rag-service` (RF03) | `VectorStore` (pgvector), `EmbeddingModel`, `Document`, `ChatClient` | Ingestão dos documentos, busca por similaridade e geração da justificativa |
+| `agent-service` (RF04) | `ChatClient`, `@Tool` / `@ToolParam` (tool calling) | O LLM escolhe as ferramentas; o `ToolGuard` decide se podem rodar |
+
+Decisão de execução: [ADR-003](docs/adr/ADR-003-spring-ai-local-e-openai.md).
+
+### Arquitetura do `agent-service` (RNF03)
+
+`domain` + `application` (sem Spring): `Escopo`, `ToolGuard`, `FerramentasAgente`, `PiiMasker`, `PlanejadorLocal`. Adaptadores: REST (`AgenteController`, `RestServicosExternos`), JPA (autorizações e auditoria) e Spring AI (`AgentTools`, `LlmAgente`). Controles: (1) **autorização por escopo** concedida pelo usuário; (2) **ações exigem confirmação** a cada uso; (3) a identidade vem do contexto da sessão — o LLM **não** recebe nem informa o id do usuário; (4) o agente só vê o `/resumo` do colaborador (sem e-mail/CPF); (5) **mascaramento de PII** na saída; (6) **auditoria** de toda tentativa, inclusive as negadas.
+
 ## 9. Limitações
 
-- **Segurança (RNF03):** ainda não há autenticação/autorização no gateway; o ideal é JWT validado no gateway e *scopes* para os agentes.
+- **Segurança (RNF03):** a identidade do usuário é **simulada** pelo cabeçalho `X-User-Id` (escolhido no front); não há login nem JWT. Em produção, o gateway validaria um JWT e injetaria esse cabeçalho. Qualquer cliente que fale direto com o agente poderia forjá-lo.
+- **Embeddings locais:** no perfil `local` a recuperação do RAG é **lexical** (hashing de palavras), não semântica — não entende sinônimos. O perfil `openai` usa embeddings reais.
+- **Agente local:** sem LLM, um planejador por regras interpreta a mensagem; é previsível, mas limitado a frases com as palavras-chave previstas.
+- **Perfis de IA não testados com provedor real** na entrega (exigem chave de API).
+- **RNF01:** o resultado do teste de carga depende da máquina; um único *worker* de inferência — para mais carga, escalar réplicas atrás do gateway.
+- **Auditoria/autorizações** sem expiração nem retenção definida.
 - **Dados sintéticos:** o modelo é treinado com dados gerados; o foco é o fluxo assíncrono, não a qualidade do modelo.
 - **Idempotência em memória:** o `ml-service` guarda os IDs já vistos em memória; após reiniciar, uma duplicata antiga poderia retreinar (inofensivo, mas desperdiça CPU). O ideal é persistir em Redis/banco.
 - **Entrega *at-least-once*:** o reenvio pode duplicar mensagens; a idempotência mitiga. Um *outbox* transacional completo (com Debezium) seria mais robusto.
 - **Esquema do banco:** `ddl-auto=update` por simplicidade; em produção usar Flyway/Liquibase.
-- **Polling** em vez de SSE/WebSocket; **um único nó** de RabbitMQ e PostgreSQL (sem alta disponibilidade); sem observabilidade (Prometheus/Grafana) nem teste de carga ainda.
-- Serviços RF01–RF04 dependem dos demais integrantes (ver seção 8).
+- **Polling** em vez de SSE/WebSocket; **um único nó** de RabbitMQ e PostgreSQL (sem alta disponibilidade); sem observabilidade (Prometheus/Grafana).
 
 ## 10. Considerações finais
 
-A arquitetura híbrida atende ao cenário com baixo custo operacional: o negócio permanece simples, a IA evolui e escala de forma independente, e a mensageria garante que o treinamento de modelos nunca seja recusado por indisponibilidade do ML. Os próximos passos são autenticação no gateway, a classificação em tempo real com teste de carga (RNF01), o RAG e os agentes com Spring AI, e observabilidade.
+A arquitetura híbrida atende ao cenário com baixo custo operacional: o negócio permanece simples, a IA evolui e escala de forma independente, e a mensageria garante que o treinamento de modelos nunca seja recusado por indisponibilidade do ML. Todos os requisitos têm código. Os próximos passos são autenticação real (JWT) no gateway, embeddings semânticos por padrão, escala horizontal da classificação com *circuit breaker* e observabilidade (Prometheus/Grafana).
