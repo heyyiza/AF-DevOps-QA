@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TrilhaIA - Treinamento de modelos</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-inner">
+      <h1>TrilhaIA <span>Treinamento de modelos</span></h1>
+      <div class="status-row">
+        <span class="pill" id="pill-api"><i></i> API</span>
+        <span class="pill" id="pill-ml"><i></i> Servico de ML</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="card">
+      <h2>Nova solicitacao de treinamento</h2>
+      <p class="hint">A solicitacao e aceita mesmo que o servico de ML esteja fora do ar. Ela fica guardada na fila e e processada quando ele voltar.</p>
+      <form id="form">
+        <label>Modelo
+          <input name="modelName" placeholder="ex.: classificador-competencia-v2" required maxlength="100">
+        </label>
+        <label>Solicitante
+          <input name="requestedBy" placeholder="seu nome" required maxlength="100">
+        </label>
+        <button type="submit">Solicitar treinamento</button>
+      </form>
+      <p id="feedback" class="feedback" role="status"></p>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Acompanhamento</h2>
+        <span class="hint" id="updated">-</span>
+      </div>
+      <div id="empty" class="empty" hidden>Nenhuma solicitacao ainda.</div>
+      <ul id="list" class="list"></ul>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
