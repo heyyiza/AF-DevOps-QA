@@ -1,0 +1,19 @@
+PACOTE 1 — LETICIA CORREA (RA 234869)
+Requisitos: RF01 + RNF04
+
+Este pacote contém a contribuição do core-service (Spring Boot) e arquivos compartilhados de integração/documentação.
+
+ORDEM DE ENVIO:
+1. Aplicar estes arquivos na raiz do repositório clonado do grupo.
+2. Revisar o diff com `git status` e `git diff`.
+3. Criar branch `feature/leticia-rf01-rnf04`.
+4. Commitar somente após conferir os arquivos.
+
+Comandos sugeridos:
+git checkout -b feature/leticia-rf01-rnf04
+git add core-service docker-compose.yml gateway/src/main/resources/application.yml README.md docs/GUIA_DO_GRUPO.md
+git commit -m "feat: implementa RF01 e RNF04"
+git push -u origin feature/leticia-rf01-rnf04
+
+Atenção: não executar merge direto na main. Abrir Pull Request e aguardar o Tech Lead.
+A execução Docker/integração ainda precisa ser validada; não declarar testes executados sem executá-los.

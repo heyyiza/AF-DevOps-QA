@@ -1,0 +1,63 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: gateway
+  cloud:
+    gateway:
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOriginPatterns: "*"
+            allowedMethods: [GET, POST, PUT, PATCH, DELETE, OPTIONS]
+            allowedHeaders: "*"
+      httpclient:
+        connect-timeout: 2000
+        response-timeout: 40s   # recomendacao/agente podem esperar o LLM
+      routes:
+        # RF05 / RNF02 - acompanhamento e solicitacao de treinamentos
+        - id: training-service
+          uri: ${TRAINING_SERVICE_URL:http://localhost:8081}
+          predicates:
+            - Path=/api/treinamentos/**
+          filters:
+            - StripPrefix=1          # /api/treinamentos/x -> /treinamentos/x
+
+        # Estado do servico de ML (usado pelo front para mostrar disponibilidade)
+        - id: ml-service
+          uri: ${ML_SERVICE_URL:http://localhost:8000}
+          predicates:
+            - Path=/api/ml/**
+          filters:
+            - StripPrefix=2          # /api/ml/health -> /health
+
+        # RF01 / RNF04 - colaboradores e cursos (core-service, sem dependencia de IA)
+        - id: core-service
+          uri: ${CORE_SERVICE_URL:http://localhost:8082}
+          predicates:
+            - Path=/api/colaboradores/**,/api/cursos/**
+          filters:
+            - StripPrefix=1          # /api/cursos/x -> /cursos/x
+
+        # RF03 - recomendacao de cursos com RAG (Spring AI + pgvector)
+        - id: rag-service
+          uri: ${RAG_SERVICE_URL:http://localhost:8083}
+          predicates:
+            - Path=/api/recomendacoes/**
+          filters:
+            - StripPrefix=1
+
+        # RF04 / RNF03 - agentes de IA com autorizacao do usuario (Spring AI)
+        - id: agent-service
+          uri: ${AGENT_SERVICE_URL:http://localhost:8084}
+          predicates:
+            - Path=/api/agentes/**
+          filters:
+            - StripPrefix=1
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway
