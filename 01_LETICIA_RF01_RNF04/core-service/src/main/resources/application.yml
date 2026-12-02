@@ -1,0 +1,20 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: core-service
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/trilhaia}
+    username: ${DB_USER:trilha}
+    password: ${DB_PASSWORD:trilha}
+  jpa:
+    hibernate:
+      ddl-auto: update   # simplificacao academica; em producao usar Flyway/Liquibase
+    open-in-view: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
