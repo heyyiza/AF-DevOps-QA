@@ -338,6 +338,7 @@ sequenceDiagram
 | Izabelly | RF05 + RNF02 | RA 235410 |
 | Leticia Correa | RF01 + RNF04 | RA 234869 — cadastro/consulta e independência dos serviços de IA |
 | João Pedro | RF02 + RNF01 | RA 235137 — classificação por ML e teste de desempenho (resultado k6 pendente) |
+| Lucas Carvalho | RNF03 + RNF04 | RA 180352 — Segurança e Separação da IA |
 
 **RF03 (RAG), RF04 (agentes) e RNF03 (segurança e autorização):** implementação documentada nas seções e serviços correspondentes, sem identificação individual de autoria neste README. A ausência de autoria identificada não substitui a necessidade de cada integrante explicar a contribuição que efetivamente realizou na apresentação.
 

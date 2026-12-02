@@ -9,7 +9,7 @@ O enunciado pede que cada integrante desenvolva **2 requisitos**. Com 4 integran
 | **Izabelly (já feito neste repositório)** | **RF05 + RNF02** | `training-service`, fila RabbitMQ, eventos de status, front de acompanhamento |
 | **Leticia Correa (RA 234869)** | RF01 + RNF04 | `core-service` (Spring Boot): CRUD de colaboradores e cursos; rota no gateway |
 | **João Pedro (RA 235137)** | RF02 + RNF01 | `ml-service`: endpoint `POST /classificar` (carrega o modelo salvo em `/models`) + teste de carga (k6/JMeter) de 300 usuários, p95 ≤ 2 s |
-| **Sem autoria individual identificada** | RF03 + RF04 | `rag-service` e `agent-service` com **Spring AI** (RAG com pgvector; agente com autorização do usuário). RNF03 (controle de acesso) fica junto com este |
+| **Lucas Carvalho (RA 180352)** | RF03 + RF04 | `rag-service` e `agent-service` com **Spring AI** (RAG com pgvector; agente com autorização do usuário). RNF03 (controle de acesso) fica junto com este |
 
 RNF05 (custo/operação) é transversal: já coberto por compose único + poucos contêineres. **Combinem a divisão entre vocês** e ajustem a tabela do README (seção 8). Cada um apresenta no vídeo o **código dos seus requisitos**.
 

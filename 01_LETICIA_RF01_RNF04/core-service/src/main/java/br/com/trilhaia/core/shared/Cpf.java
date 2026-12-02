@@ -17,4 +17,11 @@ public final class Cpf {
         }
         return "***.***.***-" + d.substring(9);
     }
+
+    public static String mascarar(String cpf) {
+        if (cpf == null) return "***.***.***-**";
+        String digits = cpf.replaceAll("\\D", "");
+        if (digits.length() != 11) return "***.***.***-**";
+        return "***." + digits.substring(3, 6) + "." + digits.substring(6, 9) + "-**";
+    }
 }

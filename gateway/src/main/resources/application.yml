@@ -61,3 +61,10 @@ management:
     web:
       exposure:
         include: health,info,gateway
+
+app:
+  security:
+    admin:
+      password: ${APP_ADMIN_PASSWORD:admin123}
+    agente:
+      password: ${APP_AGENTE_PASSWORD:agente123}

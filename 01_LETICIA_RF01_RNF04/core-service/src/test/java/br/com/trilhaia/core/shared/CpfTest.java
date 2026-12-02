@@ -17,4 +17,10 @@ class CpfTest {
         assertEquals("***.***.***-**", Cpf.mascarar("123"));
         assertEquals("***.***.***-**", Cpf.mascarar(null));
     }
+
+    @Test
+    void deveMascararCpfParaProtegerDadosPessoais() {
+        String mascarado = Cpf.mascarar("12345678901");
+        org.junit.jupiter.api.Assertions.assertEquals("***.456.789-**", mascarado);
+    }
 }

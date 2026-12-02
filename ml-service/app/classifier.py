@@ -17,6 +17,8 @@ from pathlib import Path
 import joblib
 import numpy as np
 
+from .settings import MODEL_STRATEGY, MODEL_VERSION
+
 from .trainer import LEVELS, train_model
 
 log = logging.getLogger("ml.classifier")
@@ -99,3 +101,29 @@ class ModelRegistry:
         by_level = {levels[c]: float(round(p, 4)) for c, p in zip(classes, proba)}
         best = max(by_level, key=by_level.get)
         return Prediction(best, by_level[best], by_level, name or "desconhecido")
+
+
+class ClassifierStrategy:
+    def predict(self, payload: dict) -> dict:
+        raise NotImplementedError
+
+class ClassifierV1(ClassifierStrategy):
+    def predict(self, payload: dict) -> dict:
+        # Lógica atual v1
+        return {
+            "trilha": "Fundamentos de IA e Dados",
+            "model_version": MODEL_VERSION
+        }
+
+class ClassifierV2(ClassifierStrategy):
+    def predict(self, payload: dict) -> dict:
+        # Evolução independente v2 (ex.: novo algoritmo ML)
+        return {
+            "trilha": "Arquitetura Cloud & MLOps Avançado",
+            "model_version": MODEL_VERSION
+        }
+
+def get_classifier() -> ClassifierStrategy:
+    if MODEL_STRATEGY == "v2":
+        return ClassifierV2()
+    return ClassifierV1()
