@@ -48,8 +48,8 @@ services:
       RABBIT_URL: amqp://guest:guest@rabbitmq:5672/
       MODELS_DIR: /models
       STEP_DELAY_SECONDS: "2"
-      MODEL_STRATEGY=${MODEL_STRATEGY:-v1}
-      MODEL_VERSION=${MODEL_VERSION:-v1-heuristica}
+      MODEL_STRATEGY: ${MODEL_STRATEGY:-v1}
+      MODEL_VERSION: ${MODEL_VERSION:-v1-heuristica}
     volumes:
       - models:/models
     depends_on:
@@ -107,8 +107,8 @@ services:
       CORE_SERVICE_URL: http://core-service:8082
       RAG_SERVICE_URL: http://rag-service:8083
       AGENT_SERVICE_URL: http://agent-service:8084
-      APP_ADMIN_PASSWORD=${APP_ADMIN_PASSWORD:-admin123}
-      APP_AGENTE_PASSWORD=${APP_AGENTE_PASSWORD:-agente123}
+      APP_ADMIN_PASSWORD: ${APP_ADMIN_PASSWORD:-admin123}
+      APP_AGENTE_PASSWORD: ${APP_AGENTE_PASSWORD:-agente123}
     ports:
       - "8080:8080"
     depends_on:
