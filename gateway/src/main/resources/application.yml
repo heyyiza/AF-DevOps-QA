@@ -12,6 +12,9 @@ spring:
             allowedOriginPatterns: "*"
             allowedMethods: [GET, POST, PUT, PATCH, DELETE, OPTIONS]
             allowedHeaders: "*"
+      httpclient:
+        connect-timeout: 2000
+        response-timeout: 40s   # recomendacao/agente podem esperar o LLM
       routes:
         # RF05 / RNF02 - acompanhamento e solicitacao de treinamentos
         - id: training-service
@@ -29,19 +32,29 @@ spring:
           filters:
             - StripPrefix=2          # /api/ml/health -> /health
 
-        # ---- ROTAS DOS OUTROS INTEGRANTES: descomentar/adicionar conforme cada servico ficar pronto ----
-        # - id: core-service          # RF01 - colaboradores e cursos
-        #   uri: ${CORE_SERVICE_URL:http://localhost:8082}
-        #   predicates: [ Path=/api/colaboradores/**, /api/cursos/** ]
-        #   filters: [ StripPrefix=1 ]
-        # - id: rag-service           # RF03 - recomendacao com RAG (Spring AI)
-        #   uri: ${RAG_SERVICE_URL:http://localhost:8083}
-        #   predicates: [ Path=/api/recomendacoes/** ]
-        #   filters: [ StripPrefix=1 ]
-        # - id: agent-service         # RF04 - agentes de IA
-        #   uri: ${AGENT_SERVICE_URL:http://localhost:8084}
-        #   predicates: [ Path=/api/agentes/** ]
-        #   filters: [ StripPrefix=1 ]
+        # RF01 / RNF04 - colaboradores e cursos (core-service, sem dependencia de IA)
+        - id: core-service
+          uri: ${CORE_SERVICE_URL:http://localhost:8082}
+          predicates:
+            - Path=/api/colaboradores/**,/api/cursos/**
+          filters:
+            - StripPrefix=1          # /api/cursos/x -> /cursos/x
+
+        # RF03 - recomendacao de cursos com RAG (Spring AI + pgvector)
+        - id: rag-service
+          uri: ${RAG_SERVICE_URL:http://localhost:8083}
+          predicates:
+            - Path=/api/recomendacoes/**
+          filters:
+            - StripPrefix=1
+
+        # RF04 / RNF03 - agentes de IA com autorizacao do usuario (Spring AI)
+        - id: agent-service
+          uri: ${AGENT_SERVICE_URL:http://localhost:8084}
+          predicates:
+            - Path=/api/agentes/**
+          filters:
+            - StripPrefix=1
 
 management:
   endpoints:

@@ -6,12 +6,14 @@ O enunciado pede que cada integrante desenvolva **2 requisitos**. Com 4 integran
 
 | Integrante | Requisitos | O que entregar (código) |
 |-----------|-----------|--------------------------|
-| **1 (já feito neste repositório)** | **RF05 + RNF02** | `training-service`, fila RabbitMQ, eventos de status, front de acompanhamento |
-| 2 | RF01 + RNF04 | `core-service` (Spring Boot): CRUD de colaboradores e cursos; rota no gateway |
-| 3 | RF02 + RNF01 | `ml-service`: endpoint `POST /classificar` (carrega o modelo salvo em `/models`) + teste de carga (k6/JMeter) de 300 usuários, p95 ≤ 2 s |
-| 4 | RF03 + RF04 | `rag-service` e `agent-service` com **Spring AI** (RAG com pgvector; agente com autorização do usuário). RNF03 (controle de acesso) fica junto com este |
+| **Izabelly (já feito neste repositório)** | **RF05 + RNF02** | `training-service`, fila RabbitMQ, eventos de status, front de acompanhamento |
+| **Leticia Correa (RA 234869)** | RF01 + RNF04 | `core-service` (Spring Boot): CRUD de colaboradores e cursos; rota no gateway |
+| **João Pedro (RA 235137)** | RF02 + RNF01 | `ml-service`: endpoint `POST /classificar` (carrega o modelo salvo em `/models`) + teste de carga (k6/JMeter) de 300 usuários, p95 ≤ 2 s |
+| **Sem autoria individual identificada** | RF03 + RF04 | `rag-service` e `agent-service` com **Spring AI** (RAG com pgvector; agente com autorização do usuário). RNF03 (controle de acesso) fica junto com este |
 
 RNF05 (custo/operação) é transversal: já coberto por compose único + poucos contêineres. **Combinem a divisão entre vocês** e ajustem a tabela do README (seção 8). Cada um apresenta no vídeo o **código dos seus requisitos**.
+
+> **Atualização:** o código de RF01–RF04, RNF01, RNF03 e RNF04 já está no repositório (`core-service/`, `rag-service/`, `agent-service/`, `ml-service/app/classifier.py`, `loadtest/`). Cada integrante deve **estudar, rodar e apresentar os seus** e fazer **commits próprios por branch** (veja a seção 3). Pendências que só o grupo pode fazer: nomes/RAs no README, rodar o k6 (RNF01) e anotar o resultado, e o fluxo de PR no GitHub.
 
 ## 2. Como cada um adiciona seu serviço
 
@@ -44,3 +46,13 @@ Cada integrante deve ter **commits próprios**. Não commitem direto na `main`.
 - **Para que serve o gateway?** Ponto único de entrada: roteamento, CORS e, futuramente, JWT/rate limit.
 - **Consistência?** Eventual no status do treinamento (atraso de segundos), aceitável para acompanhamento.
 - **Limitações?** Ver seção 9 do README (sem autenticação, dados sintéticos, idempotência em memória, polling).
+
+## 5. Roteiro de branches sugerido (um PR por integrante)
+
+```bash
+git checkout -b feature/rf01-rnf04-core-service      # core-service/, aba Colaboradores
+git checkout -b feature/rf02-rnf01-classificacao     # ml-service/app/classifier.py, loadtest/, aba Competência
+git checkout -b feature/rf03-rag-spring-ai           # rag-service/, aba Recomendações
+git checkout -b feature/rf04-rnf03-agentes           # agent-service/, aba Agente
+```
+Arquivos compartilhados (`docker-compose.yml`, `gateway/.../application.yml`, `frontend/index.html`, README) são editados em mais de um PR: façam *merge/rebase* da `main` antes de abrir o PR para evitar conflito.

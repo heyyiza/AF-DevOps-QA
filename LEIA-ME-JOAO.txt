@@ -1,0 +1,22 @@
+PACOTE 2 — JOÃO PEDRO (RA 235137) — CONTINUAÇÃO
+Requisitos: RF02 + RNF01
+
+IMPORTANTE: este pacote foi preparado para ser aplicado DEPOIS do pacote 1 (Leticia). Ele contém os arquivos do ml-service (FastAPI/ML), loadtest e as versões integradas dos arquivos compartilhados. Não é para substituir o core-service da Leticia.
+
+ORDEM DE ENVIO:
+1. Aguarde o PR da Leticia ser aprovado e integrado na main (ou atualize sua branch com a main após o merge).
+2. Aplique os arquivos deste pacote na raiz do repositório.
+3. Revise o diff. Os arquivos docker-compose.yml, gateway/.../application.yml, README.md e docs/GUIA_DO_GRUPO.md são compartilhados e incluem a integração já existente do core-service da Leticia.
+4. Criar branch `feature/joao-rf02-rnf01` a partir da main atualizada.
+
+Comandos sugeridos (depois de atualizar a main):
+git checkout main
+git pull origin main
+git checkout -b feature/joao-rf02-rnf01
+git add ml-service loadtest docker-compose.yml gateway/src/main/resources/application.yml README.md docs/GUIA_DO_GRUPO.md
+git commit -m "feat: implementa classificacao ML e teste de carga"
+git push -u origin feature/joao-rf02-rnf01
+
+Abrir Pull Request e aguardar o Tech Lead.
+
+Atenção: o script k6 está incluído, mas o RNF01 só pode ser considerado validado após executar o teste e registrar o resultado. A execução Docker/integração também permanece pendente.

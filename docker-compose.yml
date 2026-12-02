@@ -3,7 +3,7 @@ name: trilhaia
 
 services:
   postgres:
-    image: postgres:16-alpine
+    image: pgvector/pgvector:pg16   # PostgreSQL 16 + extensao pgvector (RAG)
     environment:
       POSTGRES_DB: trilhaia
       POSTGRES_USER: trilha
@@ -55,16 +55,64 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  core-service:
+    build: ./core-service
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/trilhaia
+      DB_USER: trilha
+      DB_PASSWORD: trilha
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  rag-service:
+    build: ./rag-service
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/trilhaia
+      DB_USER: trilha
+      DB_PASSWORD: trilha
+      CORE_SERVICE_URL: http://core-service:8082
+      # local (padrao): sem chave e sem internet. openai: AI_PROFILE=openai e OPENAI_API_KEY no arquivo .env
+      SPRING_PROFILES_ACTIVE: ${AI_PROFILE:-local}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  agent-service:
+    build: ./agent-service
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/trilhaia
+      DB_USER: trilha
+      DB_PASSWORD: trilha
+      CORE_SERVICE_URL: http://core-service:8082
+      RAG_SERVICE_URL: http://rag-service:8083
+      TRAINING_SERVICE_URL: http://training-service:8081
+      SPRING_PROFILES_ACTIVE: ${AI_PROFILE:-local}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
   gateway:
     build: ./gateway
     environment:
       TRAINING_SERVICE_URL: http://training-service:8081
       ML_SERVICE_URL: http://ml-service:8000
+      CORE_SERVICE_URL: http://core-service:8082
+      RAG_SERVICE_URL: http://rag-service:8083
+      AGENT_SERVICE_URL: http://agent-service:8084
     ports:
       - "8080:8080"
     depends_on:
       - training-service
       - ml-service
+      - core-service
+      - rag-service
+      - agent-service
     restart: unless-stopped
 
   frontend:
