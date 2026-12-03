@@ -2,7 +2,7 @@
 
 > **AF — DevOps e QA (Facens)** · Spring Boot + Spring AI + FastAPI · Front-end + Back-end · Docker
 >
-> **Equipe:** Leticia Correa — RA 234869; João Pedro — RA 235137; Izabelly — RA 235410 · **Data:** 02/12/2026
+> **Equipe:** Leticia Correa — RA 234869; João Pedro — RA 235137; Izabelly — RA 235410; Lucas Carvalho — RA 180352 · **Data:** 02/12/2026
 
 ## Sumário
 
@@ -335,7 +335,7 @@ sequenceDiagram
 
 | Integrante | Requisitos | Observação |
 |---|---|---|
-| Izabelly | RF05 + RNF02 | RA 235410 |
+| Izabelly Fernandes| RF05 + RNF02 | RA 235410 - arquitetura, Gateway, infraestrutura Docker, training-service, base de IA, documentação|
 | Leticia Correa | RF01 + RNF04 | RA 234869 — cadastro/consulta e independência dos serviços de IA |
 | João Pedro | RF02 + RNF01 | RA 235137 — classificação por ML e teste de desempenho (resultado k6 pendente) |
 | Lucas Carvalho | RNF03 + RNF04 | RA 180352 — Segurança e Separação da IA |
