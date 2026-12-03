@@ -2,7 +2,7 @@
 
 > **AF — DevOps e QA (Facens)** · Spring Boot + Spring AI + FastAPI · Front-end + Back-end · Docker
 >
-> **Equipe:** Leticia Correa — RA 234869; João Pedro — RA 235137; Izabelly — RA 235410 · **Data:** 02/12/2026
+> **Equipe:** Leticia Correa — RA 234869; João Pedro — RA 235137; Izabelly — RA 235410; Lucas Carvalho — RA 180352 · **Data:** 02/12/2026
 
 ## Sumário
 
